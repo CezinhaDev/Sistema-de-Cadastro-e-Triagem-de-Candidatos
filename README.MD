@@ -1,119 +1,104 @@
-# 🧑‍💼 Sistema de Cadastro e Triagem de Candidatos
+# Sistema de Cadastro e Triagem de Candidatos
 
-## 📌 Sobre o Projeto
-Este projeto é uma API REST desenvolvida com Java e Spring Boot que simula um sistema de recrutamento.
+API REST desenvolvida com Java e Spring Boot que simula um sistema de recrutamento: cadastro de candidatos e vagas, aplicação de candidatos às vagas, triagem automática baseada em habilidades (score) e ranking de candidatos por vaga.
 
-O sistema permite:
-- Cadastro de candidatos
-- Cadastro de vagas
-- Aplicação de candidatos em vagas
-- Triagem automática baseada em habilidades (score)
-- Ranking de candidatos por vaga
+## Tecnologias
 
----
-
-## 🚀 Tecnologias Utilizadas
-- Java 17+
-- Spring Boot
-- Spring Data JPA
-- Hibernate
+- Java 21
+- Spring Boot 4.0.5 (Spring Web MVC)
+- Spring Data JPA / Hibernate
 - PostgreSQL
-- Maven
+- Lombok
+- Maven (com Maven Wrapper)
 
----
+## Conceitos aplicados
 
-## 🧠 Conceitos Aplicados
-- API REST
-- Arquitetura em camadas (Controller, Service, Repository)
-- Relacionamento entre entidades (ManyToOne)
-- Lógica de negócio (cálculo de score)
-- Ordenação e filtragem de dados
+- API REST com arquitetura em camadas (Controller, Service, Repository, Entity)
+- Relacionamentos entre entidades: um candidato pode se candidatar a várias vagas e uma vaga pode ter vários candidatos; a entidade `Application` faz essa ligação (`Candidate → Application → Job`)
+- Lógica de negócio para cálculo de score, com ordenação do ranking
 
----
+## Pré-requisitos
 
-## 🧱 Estrutura do Projeto
+- JDK 21
+- PostgreSQL em execução localmente
 
-src/main/java
-├── Controller
-├── Service
-├── Repository
-├── Entity
+## Como rodar
 
+1. Clone o repositório:
 
----
+   ```bash
+   git clone https://github.com/CezinhaDev/Sistema-de-Cadastro-e-Triagem-de-Candidatos.git
+   cd Sistema-de-Cadastro-e-Triagem-de-Candidatos
+   ```
 
-## 🔗 Relacionamento das Entidades
+2. Crie o banco de dados no PostgreSQL:
 
-- Um candidato pode se candidatar a várias vagas
-- Uma vaga pode ter vários candidatos
-- A entidade `Application` faz essa ligação
+   ```sql
+   CREATE DATABASE cadastro_triagem;
+   ```
 
+3. Configure a conexão em `src/main/resources/application.properties`, usando as suas credenciais locais (não versione senhas reais):
 
-Candidate → Application → Job
+   ```properties
+   spring.datasource.url=jdbc:postgresql://localhost:5432/cadastro_triagem
+   spring.datasource.username=seu_usuario
+   spring.datasource.password=sua_senha
+   spring.jpa.hibernate.ddl-auto=update
+   spring.jpa.show-sql=true
+   ```
 
+4. Execute a aplicação:
 
----
+   ```bash
+   ./mvnw spring-boot:run
+   ```
 
-## ⚙️ Funcionalidades
+A API ficará disponível em `http://localhost:8080`.
 
-### 🧑 Candidato
-- Criar candidato
-- Listar candidatos
+## Endpoints
 
-### 💼 Vagas
-- Criar vaga
-- Listar vagas
+### Candidatos
 
-### 🔗 Aplicação
-- Candidatar candidato a uma vaga
-- Cálculo automático de compatibilidade (score)
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| `POST` | `/candidates` | Criar candidato |
+| `GET` | `/candidates` | Listar candidatos |
 
-### 🏆 Ranking
-- Listar candidatos por vaga
-- Ordenação por score (melhor candidato primeiro)
-
----
-
-## 🧪 Endpoints da API
-
-### Criar candidato
-POST `/candidates`
+Exemplo de criação:
 
 ```json
 {
   "name": "Cesar",
   "email": "cesar@email.com",
-  "phone": "119999999",
+  "phone": "11999999999",
   "skills": "java,spring,sql"
 }
-Criar vaga
+```
 
-POST /jobs
+### Vagas
 
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| `POST` | `/jobs` | Criar vaga |
+| `GET` | `/jobs` | Listar vagas |
+
+Exemplo de criação:
+
+```json
 {
   "title": "Dev Java Jr",
   "description": "Backend com Spring",
   "requiredSkills": "java,spring"
 }
-Aplicar candidato à vaga
+```
 
-POST /applications/apply?candidateId=1&jobId=1
+### Aplicações e ranking
 
-Listar ranking por vaga
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| `POST` | `/applications/apply?candidateId=1&jobId=1` | Candidatar um candidato a uma vaga (calcula o score) |
+| `GET` | `/applications/job/{jobId}` | Listar o ranking de candidatos de uma vaga, do maior para o menor score |
 
-GET /applications/job/1
+## Lógica de score
 
-🧠 Lógica de Score
-
-O sistema calcula automaticamente um score baseado nas habilidades do candidato em comparação com os requisitos da vaga.
-
-Cada habilidade compatível adiciona pontos ao candidato
-O ranking é ordenado do maior para o menor score
-▶️ Como Rodar o Projeto
-Clonar o repositório:
-git clone https://github.com/seu-usuario/seu-repo.git
-Configurar o banco de dados no application.properties
-Rodar o projeto:
-mvn spring-boot:run
-Acessar a API:
-http://localhost:8080
+Ao aplicar um candidato a uma vaga, o sistema compara as habilidades do candidato (`skills`) com as habilidades exigidas pela vaga (`requiredSkills`), ambas informadas como texto separado por vírgulas. Cada habilidade compatível soma **10 pontos** ao score. A aplicação é salva com o status `APPLIED` e o ranking da vaga é ordenado do maior para o menor score.
